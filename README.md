@@ -1,5 +1,6 @@
 # MINDSPACE — Adaptive AI Learning Platform
 
+deployment link: https://mindspace-three-blush.vercel.app/
 A production-minded Next.js App Router application that turns any topic into an interactive lesson. Gemini chooses from a registry of structured components (text, charts, tables, code, diagrams, MCQs, flashcards, free-response inputs, callouts and steps), and the app validates every response with Zod before rendering.
 
 The visual system is translated 1:1 from `DESIGN/code.html` — the same Material 3 tokens, typography, spacing, sidebar, editorial canvas and bottom composer, in both dark and light themes.
