@@ -1,0 +1,115 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+  --ms-primary: #111215;
+  --ms-outline: #575962;
+  --ms-success: #111215;
+  --ms-warning: #111215;
+  --ms-grid: #e2e2dc;
+  --ms-surface: #ffffff;
+}
+
+html.dark {
+  color-scheme: dark;
+  --ms-primary: #f3f3f0;
+  --ms-outline: #9499a6;
+  --ms-success: #f3f3f0;
+  --ms-warning: #f3f3f0;
+  --ms-grid: #282b36;
+  --ms-surface: #181a20;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  -webkit-font-smoothing: antialiased;
+}
+
+.material-symbols-outlined,
+.material-symbols-rounded,
+.material-symbols-sharp {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  line-height: 1 !important;
+  box-sizing: content-box;
+  overflow: hidden;
+  white-space: nowrap;
+  direction: ltr;
+  vertical-align: middle;
+  font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24;
+}
+
+::selection {
+  background: #e2e2dd;
+  color: #111215;
+}
+.dark ::selection {
+  background: #272a34;
+  color: #f3f3f0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Slim, unobtrusive scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #c7c9c2 transparent;
+}
+.dark * {
+  scrollbar-color: #363a46 transparent;
+}
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-thumb {
+  background: #c7c9c2;
+  border-radius: 9999px;
+}
+.dark ::-webkit-scrollbar-thumb {
+  background: #363a46;
+}
+
+/* Shiki dual-theme output: colours come from the generated CSS variables. */
+.shiki,
+.shiki span {
+  color: var(--shiki-light);
+  background-color: transparent !important;
+}
+.dark .shiki,
+.dark .shiki span {
+  color: var(--shiki-dark);
+}
+
+/* Mermaid output is sanitised before injection and never executes scripts. */
+.mermaid-output svg {
+  max-width: 100%;
+  height: auto;
+  display: block;
+  margin: 0 auto;
+}
+
+.stream-caret::after {
+  content: "";
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  margin-left: 2px;
+  vertical-align: -0.15em;
+  background: var(--ms-primary);
+  animation: caret-blink 1.1s steps(1) infinite;
+}
