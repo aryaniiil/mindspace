@@ -15,7 +15,7 @@ function hash(input: string) {
 function cleanTopic(prompt: string) {
   const withoutVerb = prompt
     .replace(
-      /^(please\s+)?(explain|teach me about|teach me|tell me about|what is|what are|how does|how do|show me|derive|quiz me on|write code for|code for|give me an overview of|help me understand|walk me through|how|why|what)\s+/i,
+      /^(please\s+)?(can\s+(you|u)\s+|could\s+you\s+)?(explain|teach me about|teach me|tell me about|what is|what are|how does|how do|show me|derive|quiz me on|write code for|code for|give me an overview of|help me understand|walk me through|how|why|what)\s+/i,
       "",
     )
     .replace(/[?.!]+$/, "")

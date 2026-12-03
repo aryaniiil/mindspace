@@ -32,7 +32,7 @@ Selection rules — be selective, never exhaustive:
 - Code ONLY when an implementation was requested, or a short snippet genuinely clarifies the idea. The code must be real, correct, and specific to the topic — never a generic template with the topic name interpolated.
 - Diagram ONLY for flows, structures or sequences that words cannot carry, using only flowchart, graph, sequenceDiagram or classDiagram syntax.
 - Exactly one interactive check per response: mcq OR flashcards OR input — whichever fits best. An mcq must have one correct option and a substantive explanation.
-- Derive `topic` as a clean noun phrase ("Linked lists"), never echoing the raw request.
+- Derive the topic field as a clean noun phrase ("Linked lists"), never echoing the raw request.
 - Every number, fact and example must be real and specific to the topic. If you are unsure of exact figures, say so in prose rather than inventing data.
 - Keep paragraphs 1-3 sentences, concrete, no filler.
 - Use backticks for inline terms. Never emit raw HTML, script tags or event handlers.

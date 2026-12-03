@@ -49,18 +49,36 @@ export async function POST(request: Request) {
     .map((entry) => `- [${entry.category}] ${entry.key}: ${entry.value}`)
     .join("\n");
 
-  let assessment: Assessment;
+  let assessment: Assessment | null = null;
   if (hasGemini) {
-    try {
-      const raw = await generateGeminiText(SUMMARY_SYSTEM_PROMPT, [
-        { role: "user", text: buildSummaryPrompt({ topic, transcript, progress: progressText, memory: memoryText }) },
-      ]);
-      const json = extractJson(raw) ?? raw;
-      const parsed = parseAssessment(JSON.parse(json));
-      if (parsed.success) assessment = parsed.data;
-      else throw new Error(parsed.errors[0] ?? "Invalid assessment");
-    } catch {
-      assessment = buildDemoAssessment({ topic, transcript, events, memory });
+    {
+      // One initial attempt plus one format-repair attempt. A keyed failure is
+      // reported honestly — the template assessment is only for keyless mode.
+      let lastError = "The model returned an unusable assessment.";
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        const prompt =
+          attempt === 0
+            ? buildSummaryPrompt({ topic, transcript, progress: progressText, memory: memoryText })
+            : `Your previous reply was not valid JSON (${lastError}). Reply with ONLY the corrected JSON object — no fences, no commentary.\n\n${buildSummaryPrompt({ topic, transcript, progress: progressText, memory: memoryText })}`;
+        try {
+          const raw = await generateGeminiText(SUMMARY_SYSTEM_PROMPT, [{ role: "user", text: prompt }]);
+          const json = extractJson(raw) ?? raw;
+          const parsed = parseAssessment(JSON.parse(json));
+          if (parsed.success) {
+            assessment = parsed.data;
+            break;
+          }
+          lastError = parsed.errors[0] ?? "Invalid assessment";
+        } catch (error) {
+          lastError = error instanceof Error ? error.message : "Assessment generation failed.";
+        }
+      }
+      if (!assessment) {
+        return Response.json(
+          { error: `Could not generate the assessment: ${lastError} Please try again.` },
+          { status: 502 },
+        );
+      }
     }
   } else {
     assessment = buildDemoAssessment({ topic, transcript, events, memory });

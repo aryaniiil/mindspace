@@ -96,52 +96,76 @@ export async function POST(request: Request) {
     send({ type: "status", text: "Reviewing your learning context" });
 
     let raw = "";
+    let parsed: ReturnType<typeof parseAdaptiveResponse> = { success: false, errors: ["empty"] };
     try {
-      if (hasGemini) {
-        for await (const delta of streamGeminiText(SYSTEM_PROMPT, [{ role: "user", text: prompt }], signal)) {
-          raw += delta;
-          send({ type: "delta", text: delta });
+      // Gemini gets two attempts (initial + format repair). The deterministic
+      // demo engine is ONLY used when no API key is configured — a keyed
+      // failure is retried, then reported honestly, never papered over.
+      const attempts = 2;
+      let previousRaw = "";
+      for (let attempt = 0; attempt < attempts && !parsed.success; attempt += 1) {
+        raw = "";
+        const attemptPrompt =
+          attempt === 0
+            ? prompt
+            : `${prompt}\n\nYour previous reply was not valid JSON (${parsed.errors.join("; ")}). Here it is, truncated:\n${previousRaw.slice(0, 4000)}\n\nReply with ONLY the corrected JSON object — no fences, no commentary, no reasoning.`;
+        try {
+          if (hasGemini) {
+            if (attempt === 1) send({ type: "status", text: "Repairing the response format" });
+            for await (const delta of streamGeminiText(
+              SYSTEM_PROMPT,
+              [{ role: "user", text: attemptPrompt }],
+              signal,
+            )) {
+              raw += delta;
+              send({ type: "delta", text: delta });
+            }
+          } else {
+            const fallback = buildDemoResponse(message, mode as ChatMode, memory);
+            for await (const chunk of streamDemoJson(fallback, signal)) {
+              raw += chunk;
+              send({ type: "delta", text: chunk });
+            }
+          }
+        } catch (error) {
+          if (signal.aborted) return;
+          if (!hasGemini) throw error;
+          if (attempt === attempts - 1) throw error;
+          send({ type: "status", text: "Retrying the request" });
+          continue;
         }
-      } else {
-        const fallback = buildDemoResponse(message, mode as ChatMode, memory);
-        for await (const chunk of streamDemoJson(fallback, signal)) {
-          raw += chunk;
-          send({ type: "delta", text: chunk });
+        try {
+          parsed = parseAdaptiveResponse(parseModelJson(raw));
+        } catch {
+          parsed = { success: false, errors: ["Unparseable model output."] };
         }
+        previousRaw = raw;
       }
     } catch (error) {
       if (signal.aborted) return;
       send({
-        type: "status",
-        text: "Recovering with the built-in lesson engine",
+        type: "error",
+        message:
+          error instanceof Error && error.message
+            ? `The learning engine failed: ${error.message}. Please try again.`
+            : "The learning engine failed. Please try again.",
       });
-      raw = "";
-      const fallback = buildDemoResponse(message, mode as ChatMode, memory);
-      for await (const chunk of streamDemoJson(fallback, signal)) {
-        raw += chunk;
-        send({ type: "delta", text: chunk });
-      }
-      if (error instanceof Error && error.message.includes("API key")) {
-        // The deterministic engine already produced a complete response.
-      }
+      send({ type: "done" });
+      return;
     }
 
     if (signal.aborted) return;
+    if (!parsed.success) {
+      send({
+        type: "error",
+        message: "The model returned a response I couldn't render. Please send your prompt again.",
+      });
+      send({ type: "done" });
+      return;
+    }
     send({ type: "status", text: "Validating and rendering components" });
 
-    let response: AdaptiveResponse;
-    let parsed: ReturnType<typeof parseAdaptiveResponse> = { success: false, errors: [] };
-    try {
-      parsed = parseAdaptiveResponse(parseModelJson(raw));
-    } catch {
-      parsed = { success: false, errors: ["Unparseable model output."] };
-    }
-    if (parsed.success) {
-      response = parsed.data;
-    } else {
-      response = buildDemoResponse(message, mode as ChatMode, memory);
-      response.module = "Adaptive response";
-    }
+    const response: AdaptiveResponse = parsed.data;
 
     const assistantMessage: Message = {
       id: uid(),
